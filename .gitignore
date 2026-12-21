@@ -1,0 +1,15 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Node
+node_modules/
+
+# Local data / secrets
+tableau_cache.db
+.env
+
+# OS / generated files
+.DS_Store
+*.png

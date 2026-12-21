@@ -1,0 +1,18 @@
+{
+  "name": "tableau-dc-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tableau data to Discord bot",
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zoolli/tableau-dc-bot.git"
+  },
+  "license": "ISC",
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  }
+}

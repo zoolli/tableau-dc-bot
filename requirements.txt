@@ -1,1 +1,4 @@
-
+discord.py>=2.3.0
+tableauserverclient>=0.29
+python-dotenv>=1.0.0
+certifi

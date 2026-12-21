@@ -1,0 +1,7 @@
+# Python 格式化與 lint：venv/bin/ruff format . && venv/bin/ruff check --fix .
+line-length = 100
+target-version = "py312"
+
+[lint]
+# E4/E7/E9/F 為 ruff 預設規則（語法錯誤、未使用變數/進口等）
+select = ["E4", "E7", "E9", "F", "I"]

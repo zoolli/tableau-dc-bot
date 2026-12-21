@@ -1,0 +1,181 @@
+server=https://prod-apsoutheast-a.online.tableau.com site_id=cg 日期=12/17/2026
+sign_in OK
+
+workbooks=147
+- Regional id=d3d1a2ec-887f-48fb-bd18-fbb10ad8020a project=Samples
+- Superstore id=bac1744b-ff7b-4327-9e94-43cdbdf09f44 project=Samples
+- [MechHunter] 0_概觀_遊戲 id=f21add9f-153f-4b71-9e90-29beed661d56 project=MechHunter
+- 0_概觀_遊戲(preDev) id=79e62bcc-acea-48ed-9bf9-a7b69cec21f4 project=_preDev
+- [Mabu] 1_詳_遊戲紀錄 id=6ff21614-e895-4f1f-852b-3bc5e1e3e346 project=MABU
+- [rc-slave] 0_概觀_遊戲 id=6fe5141b-b9fa-46d8-86b1-7205058b4040 project=_rc
+- [rc-slave] 1_詳_遊戲紀錄 id=427d5734-a77b-4b67-a336-5e39b9acc309 project=_rc
+- [rc] 2_詳_金流紀錄 id=3ea90167-4933-441a-9c67-bc5ba0e082cc project=_rc
+- 升等觀察 id=237aaaee-2ba9-47fd-87fe-3752fb0d589f project=[MechHunter] 不排程
+- [Mabu]  桶大叔數據分析(prod) id=9f37dfe9-a0d5-4d76-8238-18073bcfbaed project=[Mabu]  bk
+- 轉蛋機分析 id=5d5c0ffa-15cb-49fc-885d-fafa5376c74f project=[MechHunter] 製作中
+- 任務報表 id=f53c0da1-22cb-44de-99bc-a80c9ad59401 project=[MechHunter] 製作中
+- [MechHunter] 虛寶卡分析 id=367da63e-fd3f-43b6-975a-f8a026076dbf project=[MechHunter] 製作中
+- [Mabu] 2_詳_金流紀錄(202210~) id=c768fd8d-5ed7-4771-8660-ebade9f6026b project=MABU
+- [Mabu] 4_概觀_遊玩活躍度 id=d268f9b3-8021-4ca6-b219-babb251e64c6 project=MABU
+- 1_金流報表_Startluo id=de5d9b83-504e-4c33-bc7c-a92a2a333938 project=[Startluo] bk
+- [Startluo] 1_沙漏卷報表(不再維護20230622) id=c12f7aa7-2888-48d6-8568-11bec64e9e08 project=[Startluo] bk
+- [Startluo] 2.1_儲值報表 id=7d6240d9-2e89-495e-8279-69ddcf79ca45 project=STARTLUO
+- [Startluo] 3_概觀_新增玩家 id=10c92094-98f4-4f55-88a4-48118f8fc29d project=STARTLUO
+- [Startluo] 6.2_遊玩留存率 id=38f1d041-8cc8-4cd3-85a2-270695e0acfc project=STARTLUO
+- [Startluo] 0_概觀_遊戲(v2) id=8818defd-5780-46ec-9b8c-aaccf74f0ae7 project=STARTLUO
+- 幣量歷史記錄_predevApp id=3436a87f-7561-4a45-8337-ab8e00647e46 project=_PredevApp
+- [Startluo] 4.1_幣量歷史記錄 id=2c18b7e8-aaba-4ce1-9959-3232c5c9ce0d project=STARTLUO
+- 現有幣量查詢_predevApp id=678a30ec-96de-4c6e-a06c-ec65342583e5 project=_PredevApp
+- [Startluo] 4.2_幣量現況查詢 id=61a29088-b3b1-4bec-a1ab-0037d1ac3b31 project=STARTLUO
+- 外部串接遊戲記錄_predevApp id=d05c7394-ec47-4ff3-b5ef-0c19fd0e61ef project=_PredevApp
+- 外部串接-金流記錄 id=988dc6b6-7b51-4108-bfe2-38e4e9488922 project=_PredevApp
+- [MechHunter] 2.1_儲值報表 id=83b6f1bc-4f49-464c-8b83-fab5fc457f08 project=MechHunter
+- [MechHunter] 3_概觀_新增玩家 id=90b798ee-ad61-4bfd-ac35-37183781cec1 project=MechHunter
+- [MechHunter] 4.2_現有幣量查詢 id=9a203e89-f97c-4d5e-b70f-5e7e7f2eb8d2 project=MechHunter
+- b-贈點儀表板_predevApp(forMH) id=e1608b18-b218-4fe2-a883-9ddda05ad078 project=_PredevApp
+- [Startluo] 5_贈禮報表 id=2485f8a4-314e-40d8-a047-ca2e9e0d606b project=STARTLUO
+- 儲值兌換碼_predev id=6d4dc298-ceae-4804-83ae-5ead8b17f927 project=_preDev
+- 儲值兌換碼_predev id=cd182d6f-917a-4212-a87e-acf7f5dc0ce5 project=_PredevApp
+- [Startluo] 2.2_儲值兌換碼 id=30465519-fa97-498e-98d6-31cf607a22a5 project=STARTLUO
+- [Startluo] 1_初賽資格證 id=2fef4882-cc49-4e23-9fae-091bb7f8740c project=[Startluo] 麻將賓果大賽
+- 比賽排名 id=5c648d82-fdbb-4934-9c45-22b754c3c5bd project=_PredevApp
+- [Startluo] 2_比賽排名 id=01182ac5-d080-4424-9787-5c4e472f546f project=[Startluo] 麻將賓果大賽
+- [Startluo] 7_會員資料查詢(Live) id=72607085-6060-4c3d-8204-182583ce8c3f project=STARTLUO
+- [Startluo] 營運日報表(停更) id=715f8233-518a-4a6d-abf8-e2d89c97da24 project=[Startluo] 內測中
+- [MechHunter] a.1-營運日報表 id=cf8a5518-2650-4253-a620-439adc575816 project=MechHunter
+- [MechHunter] b-贈點儀表板 id=9588becd-1885-4f4e-9cb5-cf5781613cb4 project=MechHunter
+- a-營運日報表_predevApp id=47be94fe-9daa-4f64-ba00-d9f3f24ade35 project=_PredevApp
+- [Startluo] 6.1_玩家留存率 id=091322bd-cbfa-4209-8578-e847c7ec5795 project=STARTLUO
+- 2_比賽排名_predevApp id=3ac9a858-7129-4933-b04b-4817eecd4141 project=_PredevApp
+- 1_詳_遊戲紀錄_predevApp id=7472dc07-1f7e-40f1-8b00-e3a9a07b8567 project=_PredevApp
+- [Startluo] 0_整體點數追綜(不含遊戲) id=15f741db-1ac7-4b4d-b175-a28bc3a2606c project=[Startluo] 內測中
+- [Startluo] 8_任務點數追綜 id=72e42dc6-ab2e-48b3-8b81-b035b8bd68f1 project=STARTLUO
+- [MechHunter] c_會員資料查詢_Live id=c6c504dc-e2e7-4094-b273-1f850fe3d871 project=MechHunter
+- [MechHunter] 2.2_儲值兌換碼 id=95cc3da5-e3d6-4570-be1a-11516859eda9 project=MechHunter
+- _開始鑼經營日報(1031封存) id=8aa6a09c-624b-46c3-af6e-feac9cf048a2 project=[Startluo] bk
+- [Startluo] _開始鑼經營日報 id=8d0838aa-09f7-4bee-a74e-95ac6905dedb project=STARTLUO
+- [MechHunter] 0_整體點數追綜_不含遊戲 id=a541ae15-a9dd-4250-a03c-f1020af322a5 project=[MechHunter] 製作中
+- 轉蛋機分析_predevApp id=18886238-44bf-4b36-9a28-aca9ef8345ff project=_PredevApp
+- [Startluo] 0_概觀_遊戲Bingo(停更) id=25ff9fe3-8afa-4654-8c6e-83cec50e2622 project=[Startluo] bk
+- [Startluo] _活躍值報表 id=96143b2c-c60a-4f42-9e1f-a9a15f2492a0 project=STARTLUO
+- [Startluo] _營運日報表(亮董) id=a1a413fa-fade-41e8-b428-e9a109f677eb project=STARTLUO
+- [Startluo] _金流明細查詢 id=32783ce1-10d0-45c1-83c7-e8742bdd1466 project=STARTLUO
+- [MabuApp] 0_概觀_遊戲(v2) id=4cfb90ee-7dc4-400f-8b2f-b8a33f8daf0b project=_PredevApp
+- [mabuApp] 0_概觀_遊戲(v3-累更作法) id=fcdcb7fe-9140-41bf-aaa9-caca2f4e24ec project=_PredevApp
+- [Startluo] 任務報表(DB目前停止同步) id=c1a29e00-9f2d-45eb-9e14-ea867cadac61 project=[Startluo] 內測中
+- [mabuApp] 兌換碼績效表(v3) id=cd65bb03-402f-41c1-80e7-47b803be2fa8 project=_PredevApp
+- [mabuApp] 幣量監控報表 id=5141d3e5-6295-4528-a8f1-8469b44f94f0 project=_PredevApp
+- [JinHeya_predev] 2_概觀_遊戲 id=b777126d-9f47-4fd6-bddf-7087ef2bf908 project=bk
+- [JinHeya_predev] 整體點數追綜 id=00c6a156-0854-4fb0-80ce-ae17314c329c project=CG監測用
+- [JinHeya_predev] 遊戲紀錄 id=fe1f0374-a1c9-48e6-8060-8f39b89a2f58 project=CG監測用
+- [JinHeya] 整體點數追綜 id=b6d9c6d2-2119-433c-9b17-018809696ac5 project=CG監測用
+- [JinHeya] 2_概觀_遊戲_0503 id=d49188bb-a435-43a4-9c85-11a04f9afb72 project=bk
+- [JinHeya] 1_營運日報表 id=1155a18a-58bd-42cd-8986-2fe528bd0e3b project=JinHeya
+- [JinHeya] 幣量歷史記錄(可查玩家每日幣量) id=8b917e32-54d0-4e62-8695-e83df3c1b787 project=CG監測用
+- [JinHeya_predev] 2_概觀_遊戲(v2) id=bd8d0c17-1aeb-4649-af9b-b88166261660 project=JinHeya_predev
+- [JinHeya] 贈禮報表 id=43777b1e-f6eb-495b-aaaf-adb2d3f372c2 project=JinHeya
+- [JinHeya] 2_概觀_遊戲 id=c2939652-d077-4a52-87ba-a2d135cc5902 project=JinHeya
+- [JinHeya_predev] 1_詳_遊戲紀錄 id=8f1a9d18-8c90-4c26-b6e1-c44d8ceb8a9a project=JinHeya_predev
+- [JinHeya] 2.1_詳_遊戲紀錄 id=e71e6f64-e1d7-4446-b82a-4893f6259b9d project=JinHeya
+- [JinHeya] 公會報表 id=88e6c7a2-dfa1-4c85-a0d4-486d0cb31fda project=JinHeya
+- [Jinheya] 任務報表 id=28ca83ea-82c6-4737-8b42-1f41265da33e project=JinHeya
+- [JinHeya] 玩家現況查詢 id=58ba2a29-c720-4401-b0e3-68927db2966a project=JinHeya
+- [Boomtown] 玩家現況查詢 id=796df599-ba6f-4312-80b1-b911818071c6 project=Boomtown
+- [Boomtown] 5_贈禮報表 id=3f370d05-c22b-4f7f-9ab2-7994ae457d60 project=Boomtown
+- [Boomtown] 1_營運日報表 id=73c52564-c4cb-43c7-8dd8-20d244eb690e project=Boomtown
+- [Boomtown] 2_遊戲報表 id=b6732b2a-326f-436a-b2d7-786f4d3c3a8c project=Boomtown
+- [Boomtown] 玩家留存率(登入) id=4af803f8-dc94-4b04-948f-686ad40bb3cb project=Boomtown
+- [Boomtown] 3_儲值報表 id=748c16f3-6db8-4622-a1cf-c40586587475 project=Boomtown
+- [Boomtown] 4_整體點數追蹤 id=2cddfcc1-adb6-47bb-a06a-b63ee8a29d19 project=Boomtown
+- [JinHeya] 3_儲值報表 id=1470b3d6-a26f-45c7-ad5e-88251e51c114 project=JinHeya
+- [JinHeya] 轉蛋機分析 id=1b19e885-783d-456c-9f3e-bc504b80a578 project=JinHeya
+- [JinHeya] 兌換碼 id=81a6e40f-0794-42cb-af93-a22afc25e021 project=JinHeya
+- [JinHeya] 1_營運日報表 (今日) id=e7c75c3d-3862-4606-a3eb-612343cc4bd8 project=JinHeya
+- [Boomtown] 幣量歷史記錄(可查玩家每日幣量) id=ca00ee5f-a97d-4b95-8fbf-7148ca4951df project=CG監測用_[Boomtown]
+- JHY帳平檢查_202410 id=f87caf08-375b-4ee8-9c8a-fc309cc47a8e project=JHY對帳
+- [Boomtown] 1-1_營運同上人數 id=6db90043-e970-4f09-8d5e-138de2a2df2c project=Boomtown
+- JHY帳平檢查_202411 id=ba165cf3-c17b-466c-9c38-6c6dd6532bfe project=JHY對帳
+- [XinDemo] 0_概觀_遊戲 id=74f63441-daa6-44e1-8440-033b1a4f55b9 project=Xin測試站
+- 帳平檢查_202501 id=ad8ff98f-e21c-4a7f-bd68-b16fa44afca5 project=[Mabu]  bk
+- JHY帳平檢查_202412 id=fd8d3149-1911-4060-aa8d-4b8b1677561b project=JHY對帳
+- JHY帳平檢查_202501 id=3a83a2d2-42a9-41c4-8496-a2dbe8bebe2e project=JHY對帳
+- JHY帳平檢查_202502 id=d2c38969-6d90-4b33-88b3-8ee5df83ee7c project=JHY對帳
+- BT帳平檢查_202412 id=b5e75bdd-4d09-4797-a5fb-fbb4bf49086f project=CG監測用_[Boomtown]
+- BT帳平檢查_2024試營運 id=86d4dffa-8e27-4b65-abe2-bf1e29655db0 project=CG監測用_[Boomtown]
+- BT帳平檢查_202501 id=7252fd9c-397c-4b63-b006-d84600a43ce8 project=CG監測用_[Boomtown]
+- BT帳平檢查_202502 id=71a83e27-bac5-4511-8238-2d44222b697c project=CG監測用_[Boomtown]
+- JHY帳平檢查_202412(改版作法) id=7ff86c45-de12-4ccc-9a45-08f225fef719 project=JHY對帳
+- [Boomtown] 概觀_新增玩家 id=62dc5284-f29d-4d35-9887-122620bc0b4d project=CG監測用_[Boomtown]
+- [Dist Demo] 0_概觀_遊戲 id=874da44e-4c13-4592-bad6-7dfa11f3b84a project=Dist Demo
+- [Dist_predev] 結帳報表(舊) id=c4ad7490-e30b-472f-9c83-9adc23434004 project=bk
+- [Dist_predev] 結帳報表 id=d78afae9-5676-4123-9267-fae69b3623c9 project=Dist_predev
+- [XinDemo] 1_詳_遊戲紀錄 id=c8e88c5b-e02f-47f8-a06a-e5a765791c35 project=BK
+- 1_詳_遊戲紀錄(preDev) id=400e61fe-43aa-4cf9-ad05-c247b5519196 project=_preDev
+- [Dist_predev] 1_營運日報表 id=e7b8c10d-5ddf-48c0-8aa4-23ebbb7e8977 project=Dist_predev
+- [Dist] 0_概觀_遊戲 id=da22b7f6-8b60-4d1a-9701-1414746e394a project=Dist
+- [predev] 帳平檢查(局:cr,gr) id=05088959-6f34-44f1-8bb5-76af7f7fd3b0 project=_preDev
+- [Xin] 0_概觀_遊戲 id=cd32bc2d-ac36-4474-b19b-97dc167e4a70 project=XIN
+- [rc] 帳平檢查(局:cr,gr) id=81aca968-26e9-41a3-99ee-1ff7fb1e4bb9 project=_rc
+- [XIN] 1_詳_遊戲紀錄 id=52eeafff-d63b-45ea-8fdf-48347c642f0e project=XIN
+- [Xin] 帳平檢查(局:cr,gr) id=1db6cbc4-2e77-4c39-9002-1f05a0a107ff project=XIN帳檢查
+- [Xin] 帳平檢查 (cr,gr,gs) - 複查當月 id=b4d79c0b-2367-4fab-b0d8-35c21600388d project=XIN帳檢查
+- [Xin] 金流紀錄 id=327d4305-a8ea-4b70-91f4-1cf267e4d565 project=XIN
+- [mabu predev] 帳平檢查 (cr,gr,gs) id=f5a6eda7-d028-42b8-99d3-8a778c08540f project=_preDev
+- [Xin] 帳平檢查 (cr,gr,gs) - 小時告警用 id=faae745d-0e41-4443-8f3c-07fe8d11f4f4 project=XIN帳檢查
+- [mabuPredev] 帳平檢查 (cr,gr,gs)-小時告警用 id=ec9443b4-5b70-403f-859c-10b8b2ea6297 project=_preDev
+- [MABU] 0_概觀_遊戲 id=f8e86949-96e7-4beb-ac24-fa1dbd19a018 project=MABU
+- [Dist] 帳平檢查 (cr,gr,gs,fs,os) id=5528e33a-e110-4ceb-90ef-b178fca946c8 project=Dist
+- [Dist] 4_整體點數追綜 id=47f4fdf7-b90b-47a6-8484-973fcb31900b project=Dist
+- [Dist] 5_結帳報表 id=681fb863-c185-4bb6-8598-42d8655f3da0 project=Dist
+- [Dist] 3_儲值報表 id=60ec9feb-7dc7-4749-a84b-bd31260626ad project=Dist
+- [Dist] 1_營運日報表 id=16ce8e4f-a7b6-4b04-8f42-26c21b448ba3 project=Dist
+- [Xin] 帳平檢查 (cr,gr,gs) - 複查期間 id=c205aea0-0a1c-45a2-866d-097624e79a7e project=XIN帳檢查
+- 帳平檢查_202508 id=be6920a3-d783-44e0-a2b1-8852c0c5978c project=[Mabu]  bk
+- [Dist] 帳平檢查 (cr,gr,gs,fs,os)-期間複查 id=cc27a779-d6b9-47b2-bc43-7615dd43bf21 project=Dist
+- 帳平檢查_rc id=965efabd-b1a8-4d09-8173-1d03101eea7e project=_rc
+- [Xin] 帳平檢查(局:cr,gr)-期間複查 id=7bffe8f0-8e9a-4f82-91d8-4083525ff7b8 project=XIN帳檢查
+- 帳平檢查_202509 id=b7c1b00d-d646-45c8-85c9-38ef5afae40c project=[Mabu]  bk
+- 帳平檢查_昨日 id=ec4ae891-9b32-4bf7-ac1a-6a72e8fdd8b6 project=[Mabu]  bk
+- [Mabu] 帳平檢查 (cr,gr,gs) - 複查期間 id=bb97c5b4-8c89-47f7-ae21-35da5d934808 project=MABU
+- [Mabu] 帳平檢查 (cr,gr,gs) - 小時告警用 id=f7860790-972e-411f-b2ad-0375400a8b98 project=MABU
+- [Mabu] 帳平檢查 (cr,gr,gs) - 複查當月 id=0f9962f6-0d8f-4d20-8502-29c4d2c4f92f project=MABU
+- [Mabu] 帳平檢查(局:cr,gr) id=22b1c797-78d2-4573-80af-59a46cc1fed6 project=MABU
+- [Mabu] 帳平檢查(局:cr,gr)-期間複查 id=af1660e3-d142-4ca1-b378-fdeb424a59f4 project=MABU
+- [rc] 1_詳_遊戲紀錄(mabu用) id=2d49865b-6185-4e1e-8f1d-18a1002cadec project=_rc
+- [rc] 0_概觀_遊戲 id=3f5114bb-2ae5-493f-ade0-6d27c89c3941 project=bk_rc
+- [rc] 1_詳_遊戲紀錄 id=3670a830-f423-4e77-afca-2619dcb55b0c project=bk_rc
+- [xinstar] 0_概觀_遊戲 id=23715f33-7b7d-491c-9350-4ca0896475c0 project=XIN
+- [GK] 0_概觀_遊戲 id=9894b2ff-0dcc-4566-88ec-d4f384affa34 project=GK 測試站
+- [XinDemo] 1_詳_遊戲紀錄 new id=c0ffded3-1da5-4d25-a607-823680db933f project=Xin測試站
+- [GK] 1_詳_遊戲紀錄 id=4dfb08b5-59e7-451f-9498-05cefc8258a4 project=GK 測試站
+- 球霸-冠軍盃闖關遊戲表 id=b11800c8-b3ed-40d1-80df-3b9af574e997 project=_preDev
+
+views=820
+GK/agent/代理 相關 views=5
+- mAgent比較 id=fd88d4d3-41eb-4bd9-bbe8-019aa4146b53 workbook_id=f87caf08-375b-4ee8-9c8a-fc309cc47a8e
+- mAgent比較 id=99f5b2b8-751a-4d46-95d5-16a8ccc4a69d workbook_id=ad8ff98f-e21c-4a7f-bd68-b16fa44afca5
+- mAgent比較 id=fa11f9bd-1488-4e7c-a4fe-7d60156cb703 workbook_id=be6920a3-d783-44e0-a2b1-8852c0c5978c
+- mAgent比較 id=c88c8092-c3fd-4280-8f30-c97e90366a65 workbook_id=b7c1b00d-d646-45c8-85c9-38ef5afae40c
+- mAgent比較 id=b195140f-76e6-4cfb-8ab6-be152d0054dd workbook_id=ec4ae891-9b32-4bf7-ac1a-6a72e8fdd8b6
+
+--- 檢查相關 view 的 CSV 欄位與代理值 ---
+mAgent比較: rows=19 header=['MasterAgent', 'MasterAgent', 'masterAgent', 'Measure Names', 'Measure Values']
+  欄位 MasterAgent 的值: ['All', 'jinheya']
+  欄位 MasterAgent 的值: ['All', 'jinheya']
+  欄位 masterAgent 的值: ['All', 'jinheya']
+mAgent比較: rows=82 header=['MasterAgent', 'MasterAgent', 'masterAgent', 'Measure Names', 'Measure Values']
+  欄位 MasterAgent 的值: ['All', 'jinheya', 'ntccny', 'ntcmmk', 'ntcphp', 'ntcthb8', 'ntcusd', 'ntcvnd', 'sscssc']
+  欄位 MasterAgent 的值: ['All', 'jinheya', 'ntccny', 'ntcmmk', 'ntcphp', 'ntcthb8', 'ntcusd', 'ntcvnd', 'sscssc']
+  欄位 masterAgent 的值: ['All', 'jinheya', 'ntccny', 'ntcmmk', 'ntcphp', 'ntcthb8', 'ntcusd', 'ntcvnd', 'sscssc']
+mAgent比較: rows=73 header=['MasterAgent', 'MasterAgent', 'masterAgent', 'Measure Names', 'Measure Values']
+  欄位 MasterAgent 的值: ['All', 'mmbmh01', 'ntccny', 'ntcphp', 'ntcthb8', 'ntcusd', 'ntcvnd', 'sscssc']
+  欄位 MasterAgent 的值: ['All', 'mmbmh01', 'ntccny', 'ntcphp', 'ntcthb8', 'ntcusd', 'ntcvnd', 'sscssc']
+  欄位 masterAgent 的值: ['All', 'mmbmh01', 'ntccny', 'ntcphp', 'ntcthb8', 'ntcusd', 'ntcvnd', 'sscssc']
+mAgent比較: rows=82 header=['MasterAgent', 'MasterAgent', 'masterAgent', 'Measure Names', 'Measure Values']
+  欄位 MasterAgent 的值: ['All', 'mmbmh01', 'ntccny', 'ntcmmk', 'ntcphp', 'ntcthb8', 'ntcusd', 'ntcvnd', 'sscssc']
+  欄位 MasterAgent 的值: ['All', 'mmbmh01', 'ntccny', 'ntcmmk', 'ntcphp', 'ntcthb8', 'ntcusd', 'ntcvnd', 'sscssc']
+  欄位 masterAgent 的值: ['All', 'mmbmh01', 'ntccny', 'ntcmmk', 'ntcphp', 'ntcthb8', 'ntcusd', 'ntcvnd', 'sscssc']
+mAgent比較: rows=64 header=['MasterAgent', 'MasterAgent', 'masterAgent', 'Measure Names', 'Measure Values']
+  欄位 MasterAgent 的值: ['All', 'mmbmh01', 'ntccny', 'ntcmmk', 'ntcphp', 'ntcthb8', 'sscssc']
+  欄位 MasterAgent 的值: ['All', 'mmbmh01', 'ntccny', 'ntcmmk', 'ntcphp', 'ntcthb8', 'sscssc']
+  欄位 masterAgent 的值: ['All', 'mmbmh01', 'ntccny', 'ntcmmk', 'ntcphp', 'ntcthb8', 'sscssc']
