@@ -4,6 +4,7 @@
   "private": true,
   "description": "Tableau data to Discord bot",
   "scripts": {
+    "start": "./start.sh",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

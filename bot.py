@@ -5,12 +5,13 @@ import io
 import json
 import logging
 import os
+import pathlib
 import re
 import sqlite3
 import sys
 import time
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Dict, Iterator, List, NamedTuple, Optional, Tuple, Union
 
 import aiohttp
@@ -19,6 +20,9 @@ import requests
 import tableauserverclient as TSC
 from discord.ext import commands
 from dotenv import load_dotenv
+
+from game_rules import send_game_rules_to_channel
+from opencode_serve import OpenCodeServeClient
 
 load_dotenv()
 
@@ -722,7 +726,18 @@ def _measure_float(rows, *names):
     return None
 
 
-def _fetch_agents_raw(date_iso: str):
+def _is_demo_datasource(name: str) -> bool:
+    n = name.lower()
+    return "demo" in n or "test" in n
+
+
+def _datasource_matches(name: str, demo: bool = False) -> bool:
+    if not name.lower().endswith("data"):
+        return False
+    return _is_demo_datasource(name) if demo else not _is_demo_datasource(name)
+
+
+def _fetch_agents_raw(date_iso: str, demo: bool = False):
     """Today per masterAgent from raw datasources (xinstarData/gkData/mabuGrData...)."""
     server_url = os.getenv("TABLEAU_SERVER_URL")
     auth = _build_tableau_auth()
@@ -732,7 +747,7 @@ def _fetch_agents_raw(date_iso: str):
     with server.auth.sign_in(auth):
         headers = {"X-Tableau-Auth": server.auth_token, "Content-Type": "application/json"}
         for ds in TSC.Pager(server.datasources):
-            if not ds.name.lower().endswith("data"):
+            if not _datasource_matches(ds.name, demo):
                 continue
             payload = {
                 "datasource": {"datasourceLuid": ds.id},
@@ -860,7 +875,7 @@ async def send_agents_compare_to_channel(channel, dates=None) -> None:
     )
 
 
-def _fetch_game_ranking_raw(date_iso: str, agent: str):
+def _fetch_game_ranking_raw(date_iso: str, agent: str, demo: bool = False):
     """Game win/lose ranking under one masterAgent, raw datasources."""
     server_url = os.getenv("TABLEAU_SERVER_URL")
     auth = _build_tableau_auth()
@@ -869,7 +884,7 @@ def _fetch_game_ranking_raw(date_iso: str, agent: str):
     with server.auth.sign_in(auth):
         headers = {"X-Tableau-Auth": server.auth_token, "Content-Type": "application/json"}
         for ds in TSC.Pager(server.datasources):
-            if not ds.name.lower().endswith("data"):
+            if not _datasource_matches(ds.name, demo):
                 continue
             payload = {
                 "datasource": {"datasourceLuid": ds.id},
@@ -1024,10 +1039,10 @@ async def ai_plan_query(user_text: str) -> Dict[str, Any]:
         "可用分組欄位 group_by 只能選：masterAgent, agentID, source, gameID, gameName_tw, dayTime, platformName, currencyType。\n"
         "指標固定計算 RTP、營收、總押注、人數、局數，不用選。\n"
         "規則：問每個代理比較 group_by=[masterAgent]；問某代理遊戲排行 group_by=[gameID,gameName_tw] 並 filters.masterAgent=該代理；"
-        "問 source 比較 group_by=[source]；問每天趨勢 group_by=[dayTime]。日期換算成 YYYY-MM-DD 陣列 dates，未指定用今天。\n"
-        "sort 只能選 revenue, totalBet, rtp, rounds, people。limit 預設 30。\n"
+        "問 source 比較 group_by=[source]；問每天趨勢 group_by=[dayTime]。日期換算成 YYYY-MM-DD 陣列 dates，未指定用今天。GK 是平台不是總代理，問 GK 不要篩 masterAgent=GK；問遊戲輸贏狀況 group_by=[masterAgent,gameID,gameName_tw]，要分總代理。\n"
+        "sort 只能選 revenue, totalBet, rtp, rounds, people。limit 預設 30。語意不清或沒指定範圍（例如只說查詢 GK 報表，沒說子代或總表）時 need_clarify=true 並在 question 問一個問題，例如要查子代（分總代理）還是總表（全部加總）；講清楚時 need_clarify=false。使用者提到 demo/測試時 demo=true，否則 demo=false，正式與 Demo 資料不混查。\n"
         'JSON：{"can_do":true,"reply":"繁體中文簡短回覆","group_by":["masterAgent"],'
-        '"filters":{"masterAgent":null,"source":null,"gameID":null},"dates":["YYYY-MM-DD"],"sort":"revenue","limit":30}\n'
+        '"filters":{"masterAgent":null,"source":null,"gameID":null},"dates":["YYYY-MM-DD"],"sort":"revenue","limit":30,"demo":false,"need_clarify":false,"question":null}\n'
         f"使用者訊息：{user_text}"
     )
 
@@ -1100,6 +1115,7 @@ async def ai_plan_query(user_text: str) -> Dict[str, Any]:
     order = [primary] + [x for x in ("gemini", "opencode", "locmodel") if x != primary]
     spec = None
     last_exc = None
+    _ai_errors = []
     for provider_name in order:
         try:
             spec = await _call(provider_name)
@@ -1107,8 +1123,46 @@ async def ai_plan_query(user_text: str) -> Dict[str, Any]:
         except Exception as exc:
             last_exc = exc
             logger.warning("AI 模型 %s 失敗，改用下一個備援：%s", provider_name, exc)
+            _msg = str(exc)
+            if "8686" in _msg or "Connect call failed" in _msg:
+                _msg = "未啟動（localhost:8686 連不上）"
+            elif "429" in _msg:
+                _msg = "額度用完或限流（429）"
+            elif "401" in _msg or "403" in _msg:
+                _msg = "金鑰或權限錯誤"
+            else:
+                _msg = _msg[:120]
+            _ai_errors.append(f"{provider_name}：{_msg}")
     if spec is None:
-        raise last_exc
+        # Rule fallback: AI providers all failed, parse platform/scope/time by rules.
+        logger.warning("AI 全部失敗，改用規則備援查詢：%s", last_exc)
+        _today = datetime.now().date()
+        _dates = [_today.isoformat()]
+        _m = re.search(r"最近\s*(\d+)\s*天", user_text)
+        if _m:
+            _n = max(1, min(int(_m.group(1)), 31))
+            _dates = [(_today - timedelta(days=i)).isoformat() for i in range(_n - 1, -1, -1)]
+        elif "昨天" in user_text or "昨日" in user_text:
+            _dates = [(_today - timedelta(days=1)).isoformat()]
+        elif "前天" in user_text:
+            _dates = [(_today - timedelta(days=2)).isoformat()]
+        if "總表" in user_text:
+            _group = ["gameID", "gameName_tw"] if "遊戲" in user_text else ["masterAgent"]
+            if "遊戲" not in user_text:
+                _group = ["dayTime"]
+        elif "遊戲" in user_text or "輸贏" in user_text:
+            _group = ["masterAgent", "gameID", "gameName_tw"]
+        else:
+            _group = ["masterAgent"]
+        spec = {
+            "can_do": True,
+            "reply": "AI 暫時無法使用，改用規則查詢原始資料。",
+            "group_by": _group,
+            "filters": {},
+            "dates": _dates,
+            "sort": "revenue",
+            "limit": 30,
+        }
     # Validate against whitelist; AI output is never executed unchecked.
     spec["group_by"] = [g for g in spec.get("group_by", ["masterAgent"]) if g in AI_DIMENSIONS] or [
         "masterAgent"
@@ -1127,6 +1181,49 @@ async def ai_plan_query(user_text: str) -> Dict[str, Any]:
         else "revenue"
     )
     spec["limit"] = min(int(spec.get("limit") or 30), 100)
+    if "期望值" in user_text:
+        spec["sort"] = "rtp"
+        spec["sort_dir"] = "asc"
+    _ut = user_text.lower()
+    spec["demo"] = ("demo" in _ut) or ("測試" in user_text)
+    if "gameID" in spec["group_by"] and "masterAgent" not in spec["group_by"] and not spec["filters"].get("masterAgent"):
+        spec["group_by"] = ["masterAgent"] + spec["group_by"]
+    if spec["filters"].get("masterAgent", "").lower() in ("gk", "xin", "mabu"):
+        spec["filters"].pop("masterAgent", None)
+    if "gk" in _ut:
+        spec["platform"] = "gk"
+    elif "星城" in user_text or "xinstar" in _ut:
+        spec["platform"] = "xinstar"
+    elif "mabu" in _ut:
+        spec["platform"] = "mabu"
+    else:
+        spec["platform"] = None
+    if "子代" in user_text and "masterAgent" not in spec["group_by"]:
+        spec["group_by"] = ["masterAgent"] + spec["group_by"]
+    if "總表" in user_text:
+        spec["group_by"] = [g for g in spec["group_by"] if g != "masterAgent"] or ["gameID", "gameName_tw"]
+    _scope_words = ("子代", "總代理", "總表", "遊戲", "排行", "比較", "輸贏", "ace8866", "dzwgame", "jzcom88", "xinstar", "gglory7733")
+    _time_words = ("今天", "今日", "昨天", "昨日", "前天", "本月", "這個月", "上月", "上個月", "本週", "這週", "上週", "最近", "近", "天", "日", "月")
+    _hm = re.search(r"(\d{1,2})\s*[:：]\s*(\d{2})", user_text) or re.search(r"(\d{1,2})\s*點", user_text)
+    spec["start_hour"] = int(_hm.group(1)) if _hm and int(_hm.group(1)) <= 23 else None
+    if spec["start_hour"] is not None and not any(w in user_text for w in ("昨天", "昨日", "前天")):
+        spec["dates"] = [datetime.now().strftime("%Y-%m-%d")]
+    _has_time = any(w in user_text for w in _time_words) or _hm is not None or "現在" in user_text or bool(re.search(r"\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}/\d{1,2}", user_text))
+    _need_scope = bool(spec.get("platform")) and not any(w in _ut or w in user_text for w in _scope_words)
+    _questions = []
+    if _need_scope:
+        _questions.append("要查子代（分總代理）還是總表（全部加總）？")
+    if not _has_time:
+        _questions.append("要查哪個時間區間？例如今天、昨天、最近 3 天")
+    if _questions:
+        spec["need_clarify"] = True
+        spec["question"] = " ".join(_questions)
+    elif any(w in _ut or w in user_text for w in _scope_words):
+        spec["need_clarify"] = False
+    else:
+        spec["need_clarify"] = bool(spec.get("need_clarify") and spec.get("question"))
+    if _ai_errors:
+        spec["ai_errors"] = _ai_errors
     return spec
 
 
@@ -1138,9 +1235,12 @@ def _fetch_ai_query_raw(spec: Dict[str, Any]):
     with server.auth.sign_in(auth):
         headers = {"X-Tableau-Auth": server.auth_token, "Content-Type": "application/json"}
         for ds in TSC.Pager(server.datasources):
-            if not ds.name.lower().endswith("data"):
+            if not _datasource_matches(ds.name, spec.get("demo", False)):
                 continue
-            fields = [{"fieldCaption": g} for g in spec["group_by"]] + [
+            if spec.get("platform") and not ds.name.lower().startswith(spec["platform"]):
+                continue
+            _extra = [{"fieldCaption": "createTime"}] if spec.get("start_hour") is not None else []
+            fields = [{"fieldCaption": g} for g in spec["group_by"]] + _extra + [
                 {"fieldCaption": "totalBet", "function": "SUM"},
                 {"fieldCaption": "totalWinlose", "function": "SUM"},
                 {"fieldCaption": "Round", "function": "SUM"},
@@ -1176,6 +1276,25 @@ def _fetch_ai_query_raw(spec: Dict[str, Any]):
             if resp.status_code != 200:
                 continue
             rows = resp.json().get("data", [])
+            if spec.get("start_hour") is not None:
+                _agg = {}
+                for r in rows:
+                    _ct = str(r.get("createTime") or "")
+                    _m2 = re.search(r"[T ](\d{1,2}):", _ct)
+                    if _m2 and int(_m2.group(1)) < spec["start_hour"]:
+                        continue
+                    _key = tuple(str(r.get(g, "")) for g in spec["group_by"])
+                    _a = _agg.setdefault(_key, {"bet": 0, "winlose": 0, "people": 0, "rounds": 0})
+                    _a["bet"] += r.get("SUM(totalBet)") or 0
+                    _a["winlose"] += r.get("SUM(totalWinlose)") or 0
+                    _a["people"] += r.get("COUNTD(memberID)") or 0
+                    _a["rounds"] += r.get("SUM(Round)") or 0
+                rows = [
+                    {**{g: k[i] for i, g in enumerate(spec["group_by"])},
+                     "SUM(totalBet)": v["bet"], "SUM(totalWinlose)": v["winlose"],
+                     "COUNTD(memberID)": v["people"], "SUM(Round)": v["rounds"]}
+                    for k, v in _agg.items()
+                ]
             if rows:
                 sources.append(ds.name)
             for r in rows:
@@ -1192,12 +1311,30 @@ def _fetch_ai_query_raw(spec: Dict[str, Any]):
                         "datasource": ds.name,
                     }
                 )
-    results.sort(key=lambda x: -(x.get(spec["sort"]) or 0))
+    if spec.get("sort_dir") == "asc":
+        results.sort(key=lambda x: (x.get(spec["sort"]) is None, x.get(spec["sort"]) or 0))
+    else:
+        results.sort(key=lambda x: -(x.get(spec["sort"]) or 0))
     return results[: spec["limit"]], sources
 
 
-async def send_ai_query_to_channel(channel, user_text: str) -> None:
+async def send_ai_query_to_channel(channel, user_text: str, bot=None, author_id=None) -> None:
     spec = await ai_plan_query(user_text)
+    for _clarify_round in range(2):
+        if not (spec.get("need_clarify") and bot is not None and author_id is not None):
+            break
+        await channel.send(content=f"❓ {spec.get('question') or '要查子代（分總代理）還是總表（全部加總）？'}（60 秒內回覆）")
+        def _check(m):
+            return m.author.id == author_id and m.channel.id == channel.id and not m.author.bot
+        try:
+            _reply = await bot.wait_for("message", check=_check, timeout=60)
+        except Exception:
+            await channel.send(content="⏰ 逾時未回覆，已取消查詢。")
+            return
+        user_text = f"{user_text}，{_reply.content.strip()}"
+        spec = await ai_plan_query(user_text)
+    if spec.get("ai_errors"):
+        await channel.send(content="⚠️ AI 失敗回報：" + "；".join(spec["ai_errors"]))
     if not spec.get("can_do", True):
         await channel.send(content=spec.get("reply") or "目前無法處理此請求。")
         return
@@ -1209,8 +1346,8 @@ async def send_ai_query_to_channel(channel, user_text: str) -> None:
     dates_label = ", ".join(spec["dates"])
     filter_label = ", ".join(f"{k}={v}" for k, v in spec["filters"].items()) or "全部總代理"
     header = (
-        f"📊 AI 查詢（原始資料 {'/'.join(sources) or '無'}）\n"
-        f"時間範圍：{dates_label} 00:00 ～ {now:%H:%M} (Asia/Taipei)，{filter_label}，"
+        f"📊 AI 查詢（{'Demo' if spec.get('demo') else '正式'}，原始資料 {'/'.join(sources) or '無'}）\n"
+        f"時間範圍：{dates_label} {spec.get('start_hour') or 0:02d}:00 ～ {now:%H:%M} (Asia/Taipei)，{filter_label}，"
         f"分組 {'/'.join(spec['group_by'])}，依 {spec['sort']} 排序"
     )
     if not results:
@@ -1222,26 +1359,32 @@ async def send_ai_query_to_channel(channel, user_text: str) -> None:
             return "(未顯示)"
         return f"{v * 100:.2f}%" if pct else f"{v:,.0f}"
 
-    group_w = max(12, max(len(" ".join(r["group"])) for r in results))
+    import unicodedata
+    def _w(t):
+        return sum(2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in str(t))
+    def _pad(t, width):
+        t = str(t)
+        return t + " " * max(0, width - _w(t))
+    _cols = spec["group_by"]
+    _widths = [max(_w(c), max(_w(r["group"][i]) for r in results)) for i, c in enumerate(_cols)]
+    _head = " ".join(_pad(c, _widths[i]) for i, c in enumerate(_cols))
     lines = [
-        f"{'group':<{group_w}} {'RTP':>8} {'revenue':>12} {'totalBet':>14} {'people':>7} {'rounds':>9}  source",
-        "-" * (group_w + 70),
+        f"{_head} {'RTP':>8} {'revenue':>12} {'totalBet':>14} {'people':>7} {'rounds':>9}",
+        "-" * (_w(_head) + 56),
     ]
     for r in results:
-        label = " ".join(r["group"])
-        if label == "WTG":
-            label = "WTG(Xin)"
+        _vals = ["WTG(Xin)" if v == "WTG" else v for v in r["group"]]
+        _row = " ".join(_pad(v, _widths[i]) for i, v in enumerate(_vals))
         lines.append(
-            f"{label:<{group_w}} {fmt(r['rtp'], True):>8} {fmt(r['revenue']):>12} "
-            f"{fmt(r['totalBet']):>14} {fmt(r['people']):>7} {fmt(r['rounds']):>9}  {r['datasource']}"
+            f"{_row} {fmt(r['rtp'], True):>8} {fmt(r['revenue']):>12} "
+            f"{fmt(r['totalBet']):>14} {fmt(r['people']):>7} {fmt(r['rounds']):>9}"
         )
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(
         [
             "dates",
-            "group_by",
-            "group",
+            *spec["group_by"],
             "RTP",
             "totalRevenue",
             "totalBet",
@@ -1254,8 +1397,7 @@ async def send_ai_query_to_channel(channel, user_text: str) -> None:
         writer.writerow(
             [
                 dates_label,
-                "/".join(spec["group_by"]),
-                " ".join(r["group"]),
+                *r["group"],
                 f"{r['rtp']:.6f}" if r["rtp"] is not None else "",
                 r["revenue"],
                 r["totalBet"],
@@ -1374,27 +1516,214 @@ def create_bot(
         if str(ctx.author.id) != owner_id:
             await ctx.send("⛔ 只有擁有者可以執行寫入/產影片功能。")
             return False
+        future = asyncio.get_running_loop().create_future()
+
+        class ApprovalView(discord.ui.View):
+            def __init__(self):
+                super().__init__(timeout=60)
+
+            async def interaction_check(self, interaction):
+                if str(interaction.user.id) != owner_id:
+                    await interaction.response.send_message("⛔ 只有擁有者可以核准。", ephemeral=True)
+                    return False
+                return True
+
+            @discord.ui.button(label="核准", style=discord.ButtonStyle.green)
+            async def approve(self, interaction, button):
+                await interaction.response.send_message("✅ 已核准，開始執行。")
+                if not future.done():
+                    future.set_result(True)
+                self.stop()
+
+            @discord.ui.button(label="取消", style=discord.ButtonStyle.red)
+            async def cancel(self, interaction, button):
+                await interaction.response.send_message("已取消。")
+                if not future.done():
+                    future.set_result(False)
+                self.stop()
+
+            async def on_timeout(self):
+                if not future.done():
+                    future.set_result(False)
+
         await ctx.send(
-            f"🔐 核准請求：{action}\n請在 60 秒內回覆「核准」才會執行，其他回覆或逾時取消。"
+            f"🔐 核准請求：{action}\n請在 60 秒內點「核准」按鈕，或回覆「核准」才會執行，逾時取消。",
+            view=ApprovalView(),
         )
 
         def check(m):
-            # Ignore other bot commands so they don't accidentally cancel approval.
             return (
                 m.author.id == ctx.author.id
                 and m.channel.id == ctx.channel.id
-                and not m.content.strip().startswith("!")
+                and m.content.strip() == "核准"
             )
 
+        text_task = asyncio.create_task(bot.wait_for("message", check=check, timeout=60))
+        done, pending = await asyncio.wait({future, text_task}, timeout=65, return_when=asyncio.FIRST_COMPLETED)
+        for task in pending:
+            task.cancel()
+        if text_task in done and not text_task.cancelled() and text_task.exception() is None:
+            return True
+        if future in done:
+            result = future.result()
+            if not result:
+                await ctx.send("⏰ 核准逾時或已取消。")
+            return result
+        await ctx.send("⏰ 核准逾時，已取消。")
+        return False
+
+
+    @bot.command(name="modify", help="透過 OpenCode 修改遊戲專案（需擁有者核准）。用法: !modify 遊戲代號 修改說明")
+    async def modify_command(ctx, code: str = "", *, desc: str = "") -> None:
+        load_dotenv(override=True)
+        owner_id = os.getenv("OWNER_DISCORD_ID", "").strip()
+        if not owner_id or str(ctx.author.id) != owner_id:
+            await ctx.send("⛔ 只有擁有者可以下修改指令。先用 !myid 設定 OWNER_DISCORD_ID。")
+            return
+        if not code or not desc:
+            await ctx.send("用法：!modify 遊戲代號 修改說明，例如 !modify 0071 修正球霸 RTP")
+            return
+        workspace = pathlib.Path.home() / "Documents" / "workspace"
+        game_dir = workspace / code
+        if not game_dir.is_dir():
+            await ctx.send(f"⚠️ 找不到遊戲資料夾 {code}，未確認。")
+            return
+        progress_msg = await ctx.send(f"🔎 收到，檢查 {code} 分支與更新中…")
+        rules = (workspace / "BOT_RULES.md").read_text(encoding="utf-8", errors="ignore") if (workspace / "BOT_RULES.md").exists() else ""
+        env = dict(os.environ)
+        env["PATH"] = str(pathlib.Path.home() / ".npm-global" / "bin") + ":" + env.get("PATH", "")
+
+        async def run_cmd(args, cwd, timeout=600):
+            proc = await asyncio.create_subprocess_exec(*args, cwd=str(cwd), env=env, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+            try:
+                out, _ = await asyncio.wait_for(proc.communicate(), timeout=timeout)
+            except asyncio.TimeoutError:
+                proc.kill()
+                return 124, "逾時"
+            return proc.returncode, out.decode(errors="ignore")
+
+        # Branch check per BOT_RULES: math=cg, slot-game-server=master.
+        # Wrong branch -> stop and notify, never switch on our own.
+        for sub in sorted([d for d in game_dir.iterdir() if d.is_dir() and (d / ".git").exists()]):
+            expected = "cg" if sub.name.endswith("-math") else "master" if sub.name.endswith("-slot-game-server") else ""
+            if not expected:
+                continue
+            rc, branch = await run_cmd(["git", "branch", "--show-current"], sub, timeout=30)
+            branch = branch.strip()
+            if rc == 0 and branch and branch != expected and "分支" not in desc:
+                await ctx.send(f"⚠️ {sub.name} 目前在 {branch} 分支，預設應在 {expected}，已停止。要改其他分支請在指令裡特別說明。")
+                return
+
+        serve = OpenCodeServeClient()
+
+        async def run_opencode(prompt, timeout=900, reuse=False, label=""):
+            result = await serve.run(
+                ctx, bot, owner_id, prompt, game_dir, timeout=timeout,
+                reuse_session=reuse, progress_msg=progress_msg, progress_label=label,
+            )
+            if result is not None:
+                return result
+            await ctx.send("⚠️ opencode serve 未啟動，改用 opencode run。")
+            return await run_cmd(["opencode", "run", prompt], game_dir, timeout=timeout)
+
+        # Update latest per sub-project; conflict -> notify and stop.
+        for sub in sorted([d for d in game_dir.iterdir() if d.is_dir()]):
+            rc, out = await run_cmd(["git", "pull", "--ff-only"], sub, timeout=120)
+            if rc != 0:
+                await ctx.send(f"⚠️ {sub.name} 更新最新失敗或有衝突，已停止，不自行解決：\n```\n{out[-1200:]}\n```")
+                return
+        game_rules_path = game_dir / f"{code}-math" / "doc" / "game_rules.md"
+        game_rules = (
+            game_rules_path.read_text(encoding="utf-8", errors="ignore")[:4000]
+            if game_rules_path.exists() else ""
+        )
+        plan_prompt = (
+            "你是軟體工程師。只讀分析，不要修改任何檔案。BOT_RULES 與遊戲規則已附在下面，"
+            "不要重讀全專案，只看跟需求直接相關的檔案。"
+            f"需求：{desc}。給計畫、影響、風險、測試流程、退回方式，繁體中文簡短。"
+            f"\nBOT_RULES:\n{rules[:3000]}\n遊戲規則:\n{game_rules}"
+        )
+        await progress_msg.edit(content="🔎 OpenCode 分析中，先給計畫，不改 code…")
+        rc, out = await run_opencode(plan_prompt, timeout=300, label="🔎 OpenCode 分析中，先給計畫，不改 code…")
+        plan_text = out or ""
+        await ctx.send(f"📋 修改計畫（OpenCode）：\n{plan_text[-1800:] if plan_text else '無輸出'}")
+        if rc != 0:
+            await ctx.send("⚠️ OpenCode 分析失敗，已停止。")
+            return
+        if any(k in desc for k in ("不要改", "不改任何", "不修改", "唯讀", "只讀", "不要動")):
+            await ctx.send("✅ 唯讀需求，計畫回完直接結束，不進修改階段。")
+            return
+        if not await require_owner_approval(ctx, f"修改 {code}：{desc}"):
+            return
+        fix_prompt = (
+            "你是軟體工程師。照剛才的計畫與 BOT_RULES 修改本遊戲專案，issue 先建 TDD 重現測試再修正，"
+            "不要重新掃描全專案。"
+            f"需求：{desc}。改完跑 build 和測試，驗證 side effect，不要 commit/push/上版。"
+            f"\n計畫:\n{plan_text[-2500:]}\nBOT_RULES:\n{rules[:3000]}"
+        )
+        await progress_msg.edit(content="🛠️ OpenCode 修改中…")
+        rc, out = await run_opencode(fix_prompt, timeout=1800, reuse=True, label="🛠️ OpenCode 修改中…")
+        await ctx.send(f"修改結果（exit={rc}）：\n{out[-1500:] if out else '無輸出'}")
+        for sub in sorted([d for d in game_dir.iterdir() if d.is_dir()]):
+            rc2, diff = await run_cmd(["git", "diff", "--stat"], sub, timeout=60)
+            await ctx.send(f"📄 {sub.name} diff：\n```\n{diff[-1200:] or '無變更'}\n```")
+            if sub.name.endswith("-math"):
+                for args in (["yarn"], ["yarn", "build"], ["yarn", "test"]):
+                    rc3, tout = await run_cmd(args, sub, timeout=1800)
+                    await ctx.send(f"{'✅' if rc3 == 0 else '❌'} {sub.name} {' '.join(args)} exit={rc3}\n```\n{tout[-1000:]}\n```")
+                    if rc3 != 0:
+                        break
+            elif (sub / "package.json").exists():
+                for script in ("build", "test"):
+                    rc3, tout = await run_cmd(["npm", "run", script, "--if-present"], sub, timeout=900)
+                    await ctx.send(f"{'✅' if rc3 == 0 else '❌'} {sub.name} npm run {script} exit={rc3}\n```\n{tout[-1000:]}\n```")
+        await ctx.send("❓ 修改完成。要上版嗎？請回覆是否上版，未經你同意不會 commit／push。")
+
+    @bot.command(name="test", help="跑遊戲 math 測試（需擁有者核准）。用法: !test 遊戲代號")
+    async def test_command(ctx, code: str = "") -> None:
+        if not code:
+            await ctx.send("用法：!test 遊戲代號，例如 !test 0071")
+            return
+        workspace = pathlib.Path.home() / "Documents" / "workspace"
+        math_dir = workspace / code / f"{code}-math"
+        if not math_dir.is_dir():
+            await ctx.send(f"⚠️ 找不到 {code}-math 資料夾，未確認。")
+            return
+        if not await require_owner_approval(ctx, f"跑 {code} math mainTest（RTP 設定以 mainTest.ts 為準）"):
+            return
+        await ctx.send(f"🧪 開始跑 {code} mainTest，跑完只回最後結果…")
+        env = dict(os.environ)
+        env["PATH"] = str(pathlib.Path.home() / ".npm-global" / "bin") + ":" + env.get("PATH", "")
+        steps = [
+            (["git", "pull", "--ff-only"], "git update"),
+            (["yarn"], "yarn"),
+            (["yarn", "build"], "yarn build"),
+            (["yarn", "test"], "yarn test"),
+        ]
+        text, rc = "", 0
+        for args, label in steps:
+            proc = await asyncio.create_subprocess_exec(
+                *args, cwd=str(math_dir), env=env,
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
+            )
+            try:
+                out, _ = await asyncio.wait_for(proc.communicate(), timeout=7200)
+                text = out.decode(errors="ignore")
+                rc = proc.returncode
+            except asyncio.TimeoutError:
+                proc.kill()
+                text, rc = f"{label} 逾時", 124
+            if rc != 0:
+                await ctx.send(f"❌ {label} 失敗 exit={rc}，已停止\n```\n{text[-1200:]}\n```")
+                return
+        log_path = math_dir / "mainTest_last.log"
         try:
-            reply = await bot.wait_for("message", check=check, timeout=60)
+            log_path.write_text(text, encoding="utf-8", errors="ignore")
         except Exception:
-            await ctx.send("⏰ 核准逾時，已取消。")
-            return False
-        if reply.content.strip() != "核准":
-            await ctx.send("已取消。")
-            return False
-        return True
+            pass
+        lines = [ln for ln in text.splitlines() if any(k in ln for k in ("RTP", "rtp", "全部測試完成", "Error", "error")) and not ln.strip().startswith(">")]
+        summary = "\n".join(lines[-30:]) or text[-1500:]
+        await ctx.send(f"{'✅' if rc == 0 else '❌'} {code} mainTest 完成 exit={rc}，完整輸出存 mainTest_last.log\n```\n{summary[-1800:]}\n```")
 
     @bot.command(name="myid", help="顯示自己的 Discord 使用者 ID（設定 OWNER_DISCORD_ID 用）")
     async def myid_command(ctx: commands.Context) -> None:
@@ -1477,7 +1806,30 @@ def create_bot(
             else:
                 async with message.channel.typing():
                     try:
-                        await send_ai_query_to_channel(message.channel, clean_text)
+                        if any(k in clean_text for k in ("跑完", "最後結果", "結果就好")) and "測試" not in clean_text:
+                            await message.channel.send("好，跑完只回最後結果。")
+                            return
+                        if ("測試" in clean_text or "mainTest" in clean_text) and any(k in clean_text for k in ("跑", "執行", "mainTest")):
+                            m_code = re.search(r"(\d{4})", clean_text)
+                            if m_code:
+                                code = m_code.group(1)
+                                workspace = pathlib.Path.home() / "Documents" / "workspace"
+                                main_test = workspace / code / f"{code}-math" / "test" / "prob_test" / "mainTest.ts"
+                                if main_test.exists():
+                                    txt = main_test.read_text(encoding="utf-8", errors="ignore")
+                                    m_rtp = re.search(r"RTP\s*(\d+)", clean_text, re.I)
+                                    m_month = re.search(r"(\d+)\s*個月", clean_text)
+                                    if m_rtp:
+                                        txt = re.sub(r"const rtp = \d+;", f"const rtp = {m_rtp.group(1)};", txt, count=1)
+                                    if m_month:
+                                        txt = re.sub(r"const roundMonth = \d+;", f"const roundMonth = {m_month.group(1)};", txt, count=1)
+                                    main_test.write_text(txt, encoding="utf-8")
+                                ctx = await bot.get_context(message)
+                                await test_command.callback(ctx, code)
+                                return
+                        if await send_game_rules_to_channel(message.channel, clean_text, ssl_connector=_ssl_connector):
+                            return
+                        await send_ai_query_to_channel(message.channel, clean_text, bot=bot, author_id=message.author.id)
                         await bot.process_commands(message)
                         return
                     except Exception:
